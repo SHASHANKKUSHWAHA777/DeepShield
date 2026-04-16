@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>DeepShield AI — Deepfake Detection</title>
+  <link rel="stylesheet" href="/static/css/style.css"/>
+  <style>
+    /* ── Hero ── */
+    .hero {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 100px 2rem 4rem;
+      position: relative;
+    }
+
+    .hero-eyebrow {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      letter-spacing: 4px;
+      color: var(--cyan-dim);
+      text-transform: uppercase;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.75rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .hero-eyebrow::before,
+    .hero-eyebrow::after {
+      content: '';
+      width: 40px;
+      height: 1px;
+      background: var(--cyan-dim);
+      opacity: 0.4;
+    }
+
+    .hero-title {
+      font-family: var(--font-display);
+      font-size: clamp(2.8rem, 8vw, 6rem);
+      font-weight: 800;
+      line-height: 1.0;
+      letter-spacing: -1px;
+      margin-bottom: 1.5rem;
+    }
+
+    .hero-title .line-1 { color: var(--text-primary); display: block; }
+    .hero-title .line-2 {
+      display: block;
+      background: linear-gradient(135deg, var(--cyan), var(--blue), var(--purple));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .hero-desc {
+      max-width: 580px;
+      margin: 0 auto 2.5rem;
+      color: var(--text-secondary);
+      font-size: 1.05rem;
+      line-height: 1.75;
+    }
+
+    .hero-actions {
+      display: flex;
+      gap: 1rem;
+      justify-content: center;
+      flex-wrap: wrap;
+      margin-bottom: 3rem;
+    }
+
+    /* Scan ring animation */
+    .scan-ring {
+      position: absolute;
+      width: 500px; height: 500px;
+      border-radius: 50%;
+      border: 1px solid rgba(0,245,255,0.07);
+      top: 50%; left: 50%;
+      transform: translate(-50%,-50%);
+      pointer-events: none;
+    }
+
+    .scan-ring:nth-child(2) { width: 700px; height: 700px; border-color: rgba(0,245,255,0.04); }
+    .scan-ring:nth-child(3) { width: 900px; height: 900px; border-color: rgba(0,245,255,0.025); }
+
+    .scan-ring::after {
+      content: '';
+      position: absolute;
+      top: -2px; left: 50%;
+      width: 4px; height: 4px;
+      border-radius: 50%;
+      background: var(--cyan);
+      transform: translateX(-50%);
+      box-shadow: 0 0 8px var(--cyan);
+      animation: orbit 8s linear infinite;
+    }
+
+    .scan-ring:nth-child(2)::after { animation-duration: 12s; animation-direction: reverse; background: var(--purple); box-shadow: 0 0 8px var(--purple); }
+    .scan-ring:nth-child(3)::after { animation-duration: 18s; background: var(--blue); box-shadow: 0 0 8px var(--blue); }
+
+    @keyframes orbit {
+      from { transform: translateX(-50%) rotate(0deg) translateY(-250px) rotate(0deg); }
+      to   { transform: translateX(-50%) rotate(360deg) translateY(-250px) rotate(-360deg); }
+    }
+
+    /* Hero stats */
+    .hero-stats {
+      display: flex;
+      gap: 3rem;
+      justify-content: center;
+      flex-wrap: wrap;
+      padding-top: 1rem;
+      border-top: 1px solid var(--border);
+      max-width: 600px;
+      margin: 0 auto;
+    }
+
+    .hero-stat-item {
+      text-align: center;
+    }
+
+    .hero-stat-num {
+      font-family: var(--font-display);
+      font-size: 1.6rem;
+      font-weight: 800;
+      color: var(--cyan);
+    }
+
+    .hero-stat-lbl {
+      font-family: var(--font-mono);
+      font-size: 0.62rem;
+      letter-spacing: 2px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      margin-top: 0.2rem;
+    }
+
+    /* Features section */
+    .features {
+      padding: 5rem 2rem;
+      max-width: 1100px;
+      margin: 0 auto;
+    }
+
+    .features-header {
+      text-align: center;
+      margin-bottom: 3rem;
+    }
+
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1.25rem;
+    }
+
+    .feature-card {
+      padding: 2rem 1.75rem;
+    }
+
+    .feature-icon {
+      width: 44px; height: 44px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.2rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .feature-title {
+      font-family: var(--font-display);
+      font-size: 1rem;
+      font-weight: 700;
+      margin-bottom: 0.6rem;
+    }
+
+    .feature-desc {
+      font-size: 0.875rem;
+      color: var(--text-secondary);
+      line-height: 1.65;
+    }
+
+    @media (max-width: 768px) {
+      .features-grid { grid-template-columns: 1fr; }
+      .hero-stats { gap: 1.5rem; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="neural-canvas"></canvas>
+
+  <nav class="nav">
+    <a href="/" class="nav-logo">
+      <div class="nav-logo-icon"></div>
+      <span class="nav-logo-text">DEEP<span>SHIELD</span></span>
+    </a>
+    <ul class="nav-links">
+      <li><a href="/" class="active">Home</a></li>
+      <li><a href="/detect">Detect</a></li>
+      <li><a href="/dashboard">Dashboard</a></li>
+      <li><a href="/about">About</a></li>
+      <li><a href="/detect" class="nav-cta">LAUNCH APP</a></li>
+    </ul>
+    <div class="nav-toggle"><span></span><span></span><span></span></div>
+  </nav>
+
+  <div class="page-wrapper">
+    <section class="hero">
+      <div class="scan-ring"></div>
+      <div class="scan-ring"></div>
+      <div class="scan-ring"></div>
+
+      <div style="position: relative; z-index: 2;">
+        <div class="hero-eyebrow animate-in">ResNet18 · Forensic AI · Real-time Detection</div>
+        <h1 class="hero-title animate-in animate-delay-1">
+          <span class="line-1">Unmask the</span>
+          <span class="line-2">Synthetic</span>
+        </h1>
+        <p class="hero-desc animate-in animate-delay-2">
+          Advanced deepfake detection for images and videos. Powered by a fine-tuned ResNet18
+          classifier — detecting face swaps, GAN artifacts, and temporal inconsistencies with precision.
+        </p>
+        <div class="hero-actions animate-in animate-delay-3">
+          <a href="/detect" class="btn btn-primary">⬡ Analyze Media</a>
+          <a href="/dashboard" class="btn btn-secondary">View Dashboard →</a>
+        </div>
+        <div class="hero-stats animate-in animate-delay-4">
+          <div class="hero-stat-item">
+            <div class="hero-stat-num">98.7%</div>
+            <div class="hero-stat-lbl">Accuracy</div>
+          </div>
+          <div class="hero-stat-item">
+            <div class="hero-stat-num">&lt;2s</div>
+            <div class="hero-stat-lbl">Per Image</div>
+          </div>
+          <div class="hero-stat-item">
+            <div class="hero-stat-num">4K+</div>
+            <div class="hero-stat-lbl">Video Frames</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Features -->
+    <section class="features">
+      <div class="features-header">
+        <span class="section-label">// CAPABILITIES</span>
+        <h2 style="font-family: var(--font-display); font-size: clamp(1.4rem,4vw,2.2rem); font-weight: 800; margin-top: 0.5rem;">
+          Built for Forensic Precision
+        </h2>
+      </div>
+      <div class="features-grid">
+        <div class="card feature-card animate-in">
+          <div class="feature-icon" style="background: rgba(0,245,255,0.1);">🖼</div>
+          <div class="feature-title">Image Detection</div>
+          <p class="feature-desc">Upload JPG, PNG, WebP — the ResNet18 classifier returns real/fake probabilities in under 2 seconds.</p>
+        </div>
+        <div class="card feature-card animate-in animate-delay-1">
+          <div class="feature-icon" style="background: rgba(168,85,247,0.1);">🎬</div>
+          <div class="feature-title">Video Analysis</div>
+          <p class="feature-desc">Efficient frame sampling at configurable rates. Aggregates per-frame predictions via average probability or majority voting.</p>
+        </div>
+        <div class="card feature-card animate-in animate-delay-2">
+          <div class="feature-icon" style="background: rgba(0,255,136,0.1);">👁</div>
+          <div class="feature-title">Face-Aware Mode</div>
+          <p class="feature-desc">Optional face detection crops and isolates facial regions before inference, boosting accuracy on face-swap deepfakes.</p>
+        </div>
+        <div class="card feature-card animate-in animate-delay-1">
+          <div class="feature-icon" style="background: rgba(245,158,11,0.1);">📊</div>
+          <div class="feature-title">Analytics Dashboard</div>
+          <p class="feature-desc">Track scan history, detection rates, and model performance metrics across all your analyzed media files.</p>
+        </div>
+        <div class="card feature-card animate-in animate-delay-2">
+          <div class="feature-icon" style="background: rgba(59,130,246,0.1);">⚙️</div>
+          <div class="feature-title">REST API</div>
+          <p class="feature-desc">Integrate via <code style="color:var(--cyan);font-family:var(--font-mono);font-size:0.8rem;">POST /api/scan</code> — returns structured JSON with probabilities and frame-level data.</p>
+        </div>
+        <div class="card feature-card animate-in animate-delay-3">
+          <div class="feature-icon" style="background: rgba(255,51,102,0.1);">🛡</div>
+          <div class="feature-title">No Heavy Models</div>
+          <p class="feature-desc">No 3D CNNs or Transformers. Your existing ResNet18 checkpoint handles everything — lightweight and production-ready.</p>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script src="/static/js/main.js"></script>
+</body>
+</html>

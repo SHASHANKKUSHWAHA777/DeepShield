@@ -1,0 +1,74 @@
+[
+  {
+    "id": "eabc94fa38",
+    "name": "00029.jpg",
+    "type": "Image",
+    "verdict": "REAL",
+    "confidence": "97.1%",
+    "fake_prob": 0.0291,
+    "real_prob": 0.9709,
+    "date": "Apr 16, 05:58",
+    "saved_as": "eabc94fa38.jpg",
+    "elapsed_s": 0.1
+  },
+  {
+    "id": "773638370c",
+    "name": "001_870.mp4",
+    "type": "Video",
+    "verdict": "FAKE",
+    "confidence": "91.7%",
+    "fake_prob": 0.9171,
+    "real_prob": 0.0829,
+    "date": "Apr 16, 05:53",
+    "saved_as": "773638370c.mp4",
+    "elapsed_s": 8.66
+  },
+  {
+    "id": "d04f7d07c7",
+    "name": "WhatsApp Image 2026-04-16 at 5.49.44 AM.jpeg",
+    "type": "Image",
+    "verdict": "FAKE",
+    "confidence": "53.0%",
+    "fake_prob": 0.5298,
+    "real_prob": 0.4702,
+    "date": "Apr 16, 05:50",
+    "saved_as": "d04f7d07c7.jpeg",
+    "elapsed_s": 0.15
+  },
+  {
+    "id": "0d5b93b3e9",
+    "name": "real_000.mp4_0.jpg",
+    "type": "Image",
+    "verdict": "REAL",
+    "confidence": "85.8%",
+    "fake_prob": 0.1424,
+    "real_prob": 0.8576,
+    "date": "Apr 16, 05:48",
+    "saved_as": "0d5b93b3e9.jpg",
+    "elapsed_s": 0.09
+  },
+  {
+    "id": "6fdef39a8d",
+    "name": "fake_000_003.mp4_105.jpg",
+    "type": "Image",
+    "verdict": "FAKE",
+    "confidence": "87.4%",
+    "fake_prob": 0.8743,
+    "real_prob": 0.1257,
+    "date": "Apr 16, 05:47",
+    "saved_as": "6fdef39a8d.jpg",
+    "elapsed_s": 0.11
+  },
+  {
+    "id": "6c3ef0868c",
+    "name": "WhatsApp Image 2026-04-16 at 12.44.33 AM.jpeg",
+    "type": "Image",
+    "verdict": "REAL",
+    "confidence": "99.5%",
+    "fake_prob": 0.0048,
+    "real_prob": 0.9952,
+    "date": "Apr 16, 05:47",
+    "saved_as": "6c3ef0868c.jpeg",
+    "elapsed_s": 0.19
+  }
+]

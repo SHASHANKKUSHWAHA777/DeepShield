@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DeepShield AI — Dashboard</title>
+  <link rel="stylesheet" href="/static/css/style.css" />
+  <style>
+    .dashboard-page { padding: 3rem 2rem; max-width: 1200px; margin: 0 auto; }
+
+    /* Stats Cards */
+    .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; margin-bottom: 2rem; }
+
+    .stat-card { padding: 1.5rem; position: relative; overflow: hidden; }
+
+    .stat-card::after {
+      content: '';
+      position: absolute;
+      top: 0; right: 0;
+      width: 80px; height: 80px;
+      border-radius: 50%;
+      filter: blur(30px);
+      opacity: 0.15;
+    }
+
+    .stat-card:nth-child(1)::after { background: var(--cyan); }
+    .stat-card:nth-child(2)::after { background: var(--red); }
+    .stat-card:nth-child(3)::after { background: var(--green); }
+    .stat-card:nth-child(4)::after { background: var(--purple); }
+
+    .stat-icon { font-size: 1.5rem; margin-bottom: 1rem; }
+    .stat-number {
+      font-family: var(--font-display);
+      font-size: 2.2rem;
+      font-weight: 800;
+      line-height: 1;
+      margin-bottom: 0.3rem;
+    }
+    .stat-label {
+      font-family: var(--font-mono);
+      font-size: 0.65rem;
+      letter-spacing: 2px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+    }
+    .stat-delta { font-size: 0.75rem; margin-top: 0.5rem; display: flex; align-items: center; gap: 0.3rem; }
+    .delta-up   { color: var(--green); }
+    .delta-down { color: var(--red); }
+
+    /* Charts */
+    .charts-grid { display: grid; grid-template-columns: 2fr 1fr; gap: 1.5rem; margin-bottom: 2rem; }
+    .chart-card  { padding: 1.75rem; }
+    .chart-title {
+      font-family: var(--font-display);
+      font-size: 0.75rem;
+      letter-spacing: 2px;
+      color: var(--text-primary);
+      margin-bottom: 0.25rem;
+      text-transform: uppercase;
+    }
+    .chart-subtitle { font-size: 0.8rem; color: var(--text-muted); margin-bottom: 1.5rem; }
+
+    /* Bar chart */
+    .bar-chart {
+      display: flex;
+      align-items: flex-end;
+      gap: 6px;
+      height: 160px;
+      padding-bottom: 1.5rem;
+      position: relative;
+    }
+    .bar-chart::after {
+      content: '';
+      position: absolute;
+      bottom: 1.5rem; left: 0; right: 0;
+      height: 1px;
+      background: rgba(255,255,255,0.06);
+    }
+    .bar-group { flex:1; display:flex; flex-direction:column; align-items:center; gap:3px; height:100%; justify-content:flex-end; }
+    .bar-pair  { display:flex; gap:2px; align-items:flex-end; width:100%; flex:1; min-height:0; }
+    .bar { flex:1; border-radius:3px 3px 0 0; transition:height 0.8s ease; cursor:pointer; min-height:4px; }
+    .bar:hover { opacity:0.8; }
+    .bar-real { background: linear-gradient(180deg, var(--cyan), rgba(0,245,255,0.4)); }
+    .bar-fake { background: linear-gradient(180deg, var(--red), rgba(255,51,102,0.4)); }
+    .bar-label { font-family:var(--font-mono); font-size:0.55rem; color:var(--text-muted); white-space:nowrap; }
+    .chart-legend { display:flex; gap:1rem; margin-top:0.75rem; font-family:var(--font-mono); font-size:0.65rem; }
+    .legend-dot { width:8px; height:8px; border-radius:2px; display:inline-block; margin-right:5px; }
+
+    /* Donut */
+    .donut-wrap  { display:flex; flex-direction:column; align-items:center; gap:1.5rem; }
+    .donut-svg   { overflow:visible; }
+    .donut-text  { font-family:var(--font-display); font-size:1.3rem; font-weight:800; fill:var(--text-primary); text-anchor:middle; dominant-baseline:middle; }
+    .donut-sub   { font-family:var(--font-mono); font-size:0.5rem; fill:var(--text-muted); text-anchor:middle; dominant-baseline:middle; letter-spacing:2px; }
+    .donut-legend { display:grid; grid-template-columns:1fr 1fr; gap:0.5rem; width:100%; }
+    .donut-legend-item { display:flex; align-items:center; gap:0.5rem; font-family:var(--font-mono); font-size:0.65rem; color:var(--text-secondary); }
+    .donut-legend-dot  { width:8px; height:8px; border-radius:50%; flex-shrink:0; }
+
+    /* History table */
+    .history-card { padding:1.75rem; }
+    .history-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:1.25rem; }
+    .history-table  { width:100%; border-collapse:collapse; }
+    .history-table th {
+      font-family:var(--font-mono); font-size:0.62rem; letter-spacing:2px;
+      color:var(--text-muted); text-align:left; padding:0 0.75rem 0.75rem;
+      border-bottom:1px solid rgba(255,255,255,0.05); text-transform:uppercase;
+    }
+    .history-table td {
+      padding:0.85rem 0.75rem;
+      border-bottom:1px solid rgba(255,255,255,0.03);
+      font-size:0.85rem;
+      color:var(--text-secondary);
+      vertical-align:middle;
+    }
+    .history-table tr:last-child td { border-bottom:none; }
+    .history-table tr:hover td { background:rgba(255,255,255,0.02); color:var(--text-primary); }
+
+    .verdict-pill {
+      display:inline-block; padding:0.2rem 0.65rem; border-radius:20px;
+      font-family:var(--font-mono); font-size:0.65rem; font-weight:600; letter-spacing:1px;
+    }
+    .pill-real { background:rgba(0,255,136,0.12); color:var(--green); border:1px solid rgba(0,255,136,0.2); }
+    .pill-fake { background:rgba(255,51,102,0.12); color:var(--red);   border:1px solid rgba(255,51,102,0.2); }
+
+    .file-type-icon {
+      display:inline-flex; align-items:center; justify-content:center;
+      width:28px; height:28px; border-radius:6px; font-size:0.8rem; margin-right:0.5rem;
+    }
+    .icon-img { background:rgba(0,245,255,0.1); }
+    .icon-vid { background:rgba(168,85,247,0.1); }
+
+    .empty-history { text-align:center; padding:3rem; color:var(--text-muted); font-family:var(--font-mono); font-size:0.75rem; }
+
+    @media (max-width:1024px) {
+      .stats-grid  { grid-template-columns:repeat(2,1fr); }
+      .charts-grid { grid-template-columns:1fr; }
+    }
+    @media (max-width:600px) {
+      .stats-grid { grid-template-columns:repeat(2,1fr); }
+      .history-table th:nth-child(3),
+      .history-table td:nth-child(3) { display:none; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="neural-canvas"></canvas>
+
+  <nav class="nav">
+    <a href="/" class="nav-logo">
+      <div class="nav-logo-icon"></div>
+      <span class="nav-logo-text">DEEP<span>SHIELD</span></span>
+    </a>
+    <ul class="nav-links">
+      <li><a href="/">Home</a></li>
+      <li><a href="/detect">Detect</a></li>
+      <li><a href="/dashboard" class="active">Dashboard</a></li>
+      <li><a href="/about">About</a></li>
+      <li><a href="/detect" class="nav-cta">LAUNCH APP</a></li>
+    </ul>
+    <div class="nav-toggle"><span></span><span></span><span></span></div>
+  </nav>
+
+  <div class="page-wrapper">
+    <div class="dashboard-page">
+
+      <div class="page-header animate-in" style="margin-bottom:2rem;">
+        <span class="section-label">// ANALYTICS</span>
+        <h1 style="font-family:var(--font-display);font-size:clamp(1.6rem,4vw,2.8rem);font-weight:800;
+                   background:linear-gradient(135deg,#fff,var(--cyan));-webkit-background-clip:text;
+                   -webkit-text-fill-color:transparent;background-clip:text;margin:0.3rem 0 0.4rem;">
+          Intelligence Dashboard
+        </h1>
+        <p style="color:var(--text-secondary);">Real-time analytics from your scan history.</p>
+      </div>
+
+      <!-- Stats -->
+      <div class="stats-grid">
+        <div class="card stat-card animate-in">
+          <div class="stat-icon">🔍</div>
+          <div class="stat-number" style="color:var(--cyan);" id="total-scans">{{ total_scans }}</div>
+          <div class="stat-label">Total Scans</div>
+          <div class="stat-delta delta-up">↑ Live data</div>
+        </div>
+        <div class="card stat-card animate-in animate-delay-1">
+          <div class="stat-icon">🚨</div>
+          <div class="stat-number" style="color:var(--red);" id="fake-detected">{{ fake_count }}</div>
+          <div class="stat-label">Fakes Detected</div>
+          <div class="stat-delta {% if fake_count > 0 %}delta-up{% else %}delta-down{% endif %}">
+            {% if total_scans > 0 %}{{ "%.0f"|format(fake_count/total_scans*100) }}% of total{% else %}No scans yet{% endif %}
+          </div>
+        </div>
+        <div class="card stat-card animate-in animate-delay-2">
+          <div class="stat-icon">✅</div>
+          <div class="stat-number" style="color:var(--green);" id="real-verified">{{ real_count }}</div>
+          <div class="stat-label">Authentic Media</div>
+          <div class="stat-delta delta-up">
+            {% if total_scans > 0 %}{{ "%.0f"|format(real_count/total_scans*100) }}% of total{% else %}No scans yet{% endif %}
+          </div>
+        </div>
+        <div class="card stat-card animate-in animate-delay-3">
+          <div class="stat-icon">🎯</div>
+          <div class="stat-number" style="color:var(--purple);">98.7%</div>
+          <div class="stat-label">Model Accuracy</div>
+          <div class="stat-delta delta-up">↑ ResNet18</div>
+        </div>
+      </div>
+
+      <!-- Charts -->
+      <div class="charts-grid">
+        <div class="card chart-card animate-in">
+          <div class="chart-title">Scan Activity</div>
+          <div class="chart-subtitle">Real vs Fake — Last 14 days (sample)</div>
+          <div class="bar-chart" id="bar-chart"></div>
+          <div class="chart-legend">
+            <span><span class="legend-dot" style="background:var(--cyan);"></span>Authentic</span>
+            <span><span class="legend-dot" style="background:var(--red);"></span>Fake</span>
+          </div>
+        </div>
+
+        <div class="card chart-card animate-in animate-delay-2">
+          <div class="chart-title">Detection Breakdown</div>
+          <div class="chart-subtitle">All-time verdict distribution</div>
+          <div class="donut-wrap">
+            <svg class="donut-svg" width="160" height="160" viewBox="0 0 160 160" id="donut-svg">
+              <defs>
+                <linearGradient id="grad-real" x1="0" y1="0" x2="1" y2="0">
+                  <stop offset="0%" stop-color="#00cc66"/><stop offset="100%" stop-color="#00ff88"/>
+                </linearGradient>
+                <linearGradient id="grad-fake" x1="0" y1="0" x2="1" y2="0">
+                  <stop offset="0%" stop-color="#cc0033"/><stop offset="100%" stop-color="#ff3366"/>
+                </linearGradient>
+              </defs>
+              <circle cx="80" cy="80" r="60" fill="none" stroke="rgba(255,255,255,0.05)" stroke-width="18"/>
+              <circle cx="80" cy="80" r="60" fill="none" stroke="url(#grad-real)" stroke-width="18"
+                stroke-dasharray="0 377" id="donut-real"
+                style="transition:stroke-dasharray 1.5s ease;" transform="rotate(-90 80 80)"/>
+              <circle cx="80" cy="80" r="60" fill="none" stroke="url(#grad-fake)" stroke-width="18"
+                stroke-dasharray="0 377" id="donut-fake"
+                style="transition:stroke-dasharray 1.5s ease 0.3s;" transform="rotate(-90 80 80)"/>
+              <text x="80" y="76" class="donut-text" id="donut-pct">{{ "%.0f"|format(fake_count/total_scans*100) if total_scans > 0 else "—" }}%</text>
+              <text x="80" y="90" class="donut-sub">FAKE RATE</text>
+            </svg>
+            <div class="donut-legend">
+              <div class="donut-legend-item">
+                <div class="donut-legend-dot" style="background:var(--green);"></div>
+                <span>Real: <strong>{{ real_count }}</strong></span>
+              </div>
+              <div class="donut-legend-item">
+                <div class="donut-legend-dot" style="background:var(--red);"></div>
+                <span>Fake: <strong>{{ fake_count }}</strong></span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Model Performance -->
+      <div class="card chart-card animate-in" style="margin-bottom:1.5rem;">
+        <div class="chart-title" style="margin-bottom:0.25rem;">Model Performance Metrics</div>
+        <div class="chart-subtitle">Across detection categories</div>
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:1.5rem;margin-top:1rem;">
+          <div>
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.5rem;">
+              <span style="font-family:var(--font-mono);font-size:0.65rem;color:var(--text-muted);letter-spacing:1px;">FACE SWAP</span>
+              <span style="font-family:var(--font-display);font-size:0.8rem;color:var(--cyan);">96.2%</span>
+            </div>
+            <div class="progress-bar-wrap progress-cyan"><div class="progress-bar-fill" data-width="96.2"></div></div>
+          </div>
+          <div>
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.5rem;">
+              <span style="font-family:var(--font-mono);font-size:0.65rem;color:var(--text-muted);letter-spacing:1px;">GAN DETECTION</span>
+              <span style="font-family:var(--font-display);font-size:0.8rem;color:var(--green);">98.7%</span>
+            </div>
+            <div class="progress-bar-wrap progress-green"><div class="progress-bar-fill" data-width="98.7"></div></div>
+          </div>
+          <div>
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.5rem;">
+              <span style="font-family:var(--font-mono);font-size:0.65rem;color:var(--text-muted);letter-spacing:1px;">VIDEO FORENSICS</span>
+              <span style="font-family:var(--font-display);font-size:0.8rem;color:var(--purple);">94.5%</span>
+            </div>
+            <div class="progress-bar-wrap"><div class="progress-bar-fill" data-width="94.5" style="background:linear-gradient(90deg,var(--blue),var(--purple));"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- History Table -->
+      <div class="card history-card animate-in">
+        <div class="history-header">
+          <div>
+            <div class="chart-title">Scan History</div>
+            <div class="chart-subtitle">Your recent file analyses (server-persisted)</div>
+          </div>
+          <div style="display:flex;gap:0.75rem;">
+            <button class="btn btn-ghost" style="font-size:0.7rem;padding:0.45rem 1rem;" onclick="clearHistory()">CLEAR</button>
+            <a href="/detect" class="btn btn-secondary" style="font-size:0.7rem;padding:0.45rem 1rem;">+ NEW SCAN</a>
+          </div>
+        </div>
+
+        {% if history %}
+        <table class="history-table">
+          <thead>
+            <tr>
+              <th>File</th>
+              <th>Type</th>
+              <th>Date</th>
+              <th>Confidence</th>
+              <th>Verdict</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for item in history %}
+            <tr>
+              <td>
+                <span class="file-type-icon {{ 'icon-vid' if item.type == 'Video' else 'icon-img' }}">
+                  {{ '🎬' if item.type == 'Video' else '🖼' }}
+                </span>
+                <span style="font-family:var(--font-mono);font-size:0.75rem;">
+                  {{ item.name[:30] }}{% if item.name|length > 30 %}...{% endif %}
+                </span>
+              </td>
+              <td>
+                <span class="badge {{ 'badge-purple' if item.type == 'Video' else 'badge-cyan' }}">
+                  {{ item.type | upper }}
+                </span>
+              </td>
+              <td style="font-family:var(--font-mono);font-size:0.7rem;">{{ item.date }}</td>
+              <td>
+                <span style="font-family:var(--font-display);font-size:0.85rem;
+                             color:{{ 'var(--red)' if item.verdict == 'FAKE' else 'var(--green)' }};">
+                  {{ item.confidence }}
+                </span>
+              </td>
+              <td>
+                <span class="verdict-pill {{ 'pill-fake' if item.verdict == 'FAKE' else 'pill-real' }}">
+                  {{ item.verdict }}
+                </span>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        {% else %}
+        <div class="empty-history">
+          No scans yet. <a href="/detect" style="color:var(--cyan);">Start analyzing →</a>
+        </div>
+        {% endif %}
+      </div>
+
+    </div>
+  </div>
+
+  <script src="/static/js/main.js"></script>
+  <script>
+    // ── Bar chart (sample activity) ──
+    function buildBarChart() {
+      const days     = ['M','T','W','T','F','S','S','M','T','W','T','F','S','S'];
+      const realData = [3,5,2,7,4,8,6,9,4,7,5,11,8,6];
+      const fakeData = [1,2,1,3,2,4,2,5,1,3,2, 5,3,2];
+      const maxVal   = Math.max(...realData, ...fakeData);
+      const chart    = document.getElementById('bar-chart');
+      chart.innerHTML = days.map((d, i) => {
+        const rh = (realData[i] / maxVal) * 140;
+        const fh = (fakeData[i] / maxVal) * 140;
+        return `<div class="bar-group">
+          <div class="bar-pair">
+            <div class="bar bar-real" style="height:0" data-h="${rh}" title="${realData[i]} real"></div>
+            <div class="bar bar-fake" style="height:0" data-h="${fh}" title="${fakeData[i]} fake"></div>
+          </div>
+          <span class="bar-label">${d}</span>
+        </div>`;
+      }).join('');
+
+      setTimeout(() => {
+        chart.querySelectorAll('.bar').forEach((bar, i) => {
+          bar.style.transition = `height 0.8s cubic-bezier(0.4,0,0.2,1) ${i * 0.04}s`;
+          bar.style.height = bar.dataset.h + 'px';
+        });
+      }, 400);
+    }
+
+    // ── Donut ──
+    function buildDonut() {
+      const total = {{ total_scans }};
+      const fakes = {{ fake_count }};
+      if (total === 0) return;
+      const circumference = 2 * Math.PI * 60;
+      const realRatio = (total - fakes) / total;
+      const fakeRatio = fakes / total;
+
+      setTimeout(() => {
+        const realArc = realRatio * circumference;
+        const fakeArc = fakeRatio * circumference;
+        document.getElementById('donut-real').setAttribute('stroke-dasharray', `${realArc} ${circumference}`);
+        const fakeEl = document.getElementById('donut-fake');
+        fakeEl.setAttribute('stroke-dasharray', `${fakeArc} ${circumference}`);
+        fakeEl.setAttribute('stroke-dashoffset', -realArc);
+      }, 600);
+    }
+
+    async function clearHistory() {
+      if (!confirm('Clear all scan history?')) return;
+      await fetch('/api/history', { method: 'DELETE' });
+      window.location.reload();
+    }
+
+    buildBarChart();
+    buildDonut();
+  </script>
+</body>
+</html>

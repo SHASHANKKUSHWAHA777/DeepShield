@@ -1,0 +1,22 @@
+# DeepShield AI — Python Dependencies
+# Install: pip install -r requirements.txt
+
+# Web framework
+flask>=3.0.0
+werkzeug>=3.0.0
+
+# Deep learning
+torch>=2.0.0
+torchvision>=0.15.0
+
+# Computer vision
+opencv-python>=4.8.0
+Pillow>=9.5.0
+numpy>=1.24.0
+
+# Face detection — MTCNN (preferred over Haar Cascade)
+# Uncomment to enable higher-accuracy face detection:
+facenet-pytorch>=2.5.3
+
+# Testing
+pytest>=7.4.0

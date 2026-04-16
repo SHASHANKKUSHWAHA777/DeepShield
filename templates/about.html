@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>DeepShield AI — About</title>
+  <link rel="stylesheet" href="/static/css/style.css"/>
+  <style>
+    .about-page { padding: 3rem 2rem; max-width: 900px; margin: 0 auto; }
+    .section-card { padding: 2rem; margin-bottom: 1.5rem; }
+    .section-h { font-family: var(--font-display); font-size: 1.1rem; font-weight: 700; margin-bottom: 0.75rem; color: var(--text-primary); }
+    .body-text { color: var(--text-secondary); line-height: 1.75; font-size: 0.9rem; }
+    .arch-row { display: flex; align-items: flex-start; gap: 1rem; padding: 1rem 0; border-bottom: 1px solid rgba(255,255,255,0.05); }
+    .arch-row:last-child { border-bottom: none; }
+    .arch-num { font-family: var(--font-display); font-size: 1.4rem; font-weight: 800; color: var(--cyan); width: 40px; flex-shrink: 0; }
+    .arch-body { flex: 1; }
+    .arch-title { font-family: var(--font-mono); font-size: 0.75rem; font-weight: 600; letter-spacing: 1px; color: var(--text-primary); margin-bottom: 0.3rem; }
+    .arch-desc  { font-size: 0.85rem; color: var(--text-secondary); }
+    code { font-family: var(--font-mono); font-size: 0.8rem; background: rgba(0,245,255,0.08); color: var(--cyan); padding: 0.15rem 0.4rem; border-radius: 4px; }
+  </style>
+</head>
+<body>
+  <canvas id="neural-canvas"></canvas>
+  <nav class="nav">
+    <a href="/" class="nav-logo"><div class="nav-logo-icon"></div><span class="nav-logo-text">DEEP<span>SHIELD</span></span></a>
+    <ul class="nav-links">
+      <li><a href="/">Home</a></li>
+      <li><a href="/detect">Detect</a></li>
+      <li><a href="/dashboard">Dashboard</a></li>
+      <li><a href="/about" class="active">About</a></li>
+      <li><a href="/detect" class="nav-cta">LAUNCH APP</a></li>
+    </ul>
+    <div class="nav-toggle"><span></span><span></span><span></span></div>
+  </nav>
+  <div class="page-wrapper">
+    <div class="about-page">
+      <div class="page-header animate-in" style="margin-bottom:2rem;">
+        <span class="section-label">// ARCHITECTURE</span>
+        <h1 style="font-family:var(--font-display);font-size:clamp(1.6rem,4vw,2.8rem);font-weight:800;
+                   background:linear-gradient(135deg,#fff,var(--cyan));-webkit-background-clip:text;
+                   -webkit-text-fill-color:transparent;background-clip:text;margin:0.3rem 0 0.4rem;">
+          How It Works
+        </h1>
+        <p style="color:var(--text-secondary);">A practical, production-ready deepfake detection pipeline.</p>
+      </div>
+
+      <div class="card section-card animate-in">
+        <div class="section-h">Pipeline Overview</div>
+        <div class="arch-row">
+          <div class="arch-num">01</div>
+          <div class="arch-body">
+            <div class="arch-title">UPLOAD</div>
+            <div class="arch-desc">Image (JPG/PNG/WEBP) or video (MP4/AVI/MOV/MKV) uploaded via the web interface or <code>POST /api/scan</code>.</div>
+          </div>
+        </div>
+        <div class="arch-row">
+          <div class="arch-num">02</div>
+          <div class="arch-body">
+            <div class="arch-title">FRAME EXTRACTION (VIDEO)</div>
+            <div class="arch-desc">OpenCV samples 1 of every N frames (configurable 5–20), capped at 64 frames. Efficient — no need to process every frame.</div>
+          </div>
+        </div>
+        <div class="arch-row">
+          <div class="arch-num">03</div>
+          <div class="arch-body">
+            <div class="arch-title">OPTIONAL FACE CROP</div>
+            <div class="arch-desc">Haar Cascade face detector crops the largest detected face (+10% margin). Falls back to full image if no face found.</div>
+          </div>
+        </div>
+        <div class="arch-row">
+          <div class="arch-num">04</div>
+          <div class="arch-body">
+            <div class="arch-title">RESNET18 INFERENCE</div>
+            <div class="arch-desc">Each image/frame is resized to 224×224, normalized with ImageNet statistics, and passed through your fine-tuned ResNet18 classifier. Outputs softmax probabilities for <code>fake</code> and <code>real</code>.</div>
+          </div>
+        </div>
+        <div class="arch-row">
+          <div class="arch-num">05</div>
+          <div class="arch-body">
+            <div class="arch-title">AGGREGATION (VIDEO)</div>
+            <div class="arch-desc"><strong>Average:</strong> mean fake probability across all frames. <strong>Majority:</strong> frames with fake_prob ≥ 0.5 are counted as votes. Final label is determined by the winning side.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card section-card animate-in animate-delay-1">
+        <div class="section-h">Training</div>
+        <p class="body-text">
+          The model is trained on your <code>data/fake/</code> and <code>data/real/</code> image folders
+          using PyTorch's <code>ImageFolder</code> — matching your existing dataset structure.
+          Training uses AdamW optimizer, cosine learning rate scheduling, and ImageNet-pretrained backbone weights.
+          Run <code>python train.py</code> to train or fine-tune. The best checkpoint is saved to <code>model.pth</code>
+          and loaded automatically by the Flask app.
+        </p>
+      </div>
+
+      <div class="card section-card animate-in animate-delay-2">
+        <div class="section-h">API Reference</div>
+        <div class="body-text">
+          <p style="margin-bottom:0.75rem;"><code>POST /api/scan</code> — Upload and analyze a file</p>
+          <p style="margin-bottom:0.75rem;"><code>GET /api/history</code> — Retrieve scan history (JSON)</p>
+          <p style="margin-bottom:0.75rem;"><code>DELETE /api/history</code> — Clear all history</p>
+          <p><code>GET /api/stats</code> — Aggregate statistics</p>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script src="/static/js/main.js"></script>
+</body>
+</html>

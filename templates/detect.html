@@ -1,0 +1,704 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>DeepShield AI — Detect</title>
+  <link rel="stylesheet" href="/static/css/style.css"/>
+  <style>
+    .detect-page { padding: 3rem 2rem; max-width: 900px; margin: 0 auto; }
+
+    /* ── Upload zone ── */
+    .upload-zone {
+      border: 2px dashed var(--border-bright);
+      border-radius: var(--radius-xl);
+      padding: 3.5rem 2rem;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.3s;
+      position: relative;
+      overflow: hidden;
+      background: rgba(0,245,255,0.02);
+    }
+
+    .upload-zone::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(ellipse at 50% 0%, rgba(0,245,255,0.06) 0%, transparent 65%);
+      pointer-events: none;
+    }
+
+    .upload-zone:hover,
+    .upload-zone.drag-over {
+      border-color: var(--cyan);
+      background: rgba(0,245,255,0.05);
+    }
+
+    .upload-icon {
+      font-size: 3rem;
+      margin-bottom: 1rem;
+      display: block;
+    }
+
+    .upload-title {
+      font-family: var(--font-display);
+      font-size: 1.3rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      margin-bottom: 0.5rem;
+    }
+
+    .upload-sub {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+      margin-bottom: 1.5rem;
+    }
+
+    .upload-formats {
+      display: flex;
+      gap: 0.5rem;
+      justify-content: center;
+      flex-wrap: wrap;
+      margin-top: 1rem;
+    }
+
+    /* ── Options panel ── */
+    .options-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1rem;
+      margin-top: 1.5rem;
+    }
+
+    .option-card {
+      padding: 1.25rem;
+    }
+
+    .option-label {
+      font-family: var(--font-mono);
+      font-size: 0.62rem;
+      letter-spacing: 2px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      margin-bottom: 0.6rem;
+      display: block;
+    }
+
+    .option-select, .option-input {
+      width: 100%;
+      background: rgba(255,255,255,0.04);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      color: var(--text-primary);
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      padding: 0.5rem 0.75rem;
+      cursor: pointer;
+      outline: none;
+      transition: border-color 0.2s;
+      appearance: none;
+    }
+
+    .option-select:focus, .option-input:focus {
+      border-color: var(--cyan-dim);
+    }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .toggle {
+      position: relative;
+      width: 38px; height: 20px;
+    }
+
+    .toggle input { opacity: 0; width: 0; height: 0; }
+
+    .toggle-slider {
+      position: absolute;
+      inset: 0;
+      background: rgba(255,255,255,0.1);
+      border-radius: 99px;
+      cursor: pointer;
+      transition: 0.3s;
+    }
+
+    .toggle-slider::before {
+      content: '';
+      position: absolute;
+      width: 14px; height: 14px;
+      border-radius: 50%;
+      background: var(--text-secondary);
+      top: 3px; left: 3px;
+      transition: 0.3s;
+    }
+
+    .toggle input:checked + .toggle-slider { background: rgba(0,245,255,0.2); }
+    .toggle input:checked + .toggle-slider::before {
+      transform: translateX(18px);
+      background: var(--cyan);
+    }
+
+    /* ── Preview ── */
+    .preview-wrap {
+      margin-top: 1.5rem;
+      display: none;
+    }
+
+    .preview-inner {
+      padding: 1.5rem;
+      display: flex;
+      align-items: center;
+      gap: 1.5rem;
+      flex-wrap: wrap;
+    }
+
+    .preview-thumb {
+      width: 96px; height: 96px;
+      border-radius: var(--radius);
+      object-fit: cover;
+      border: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .preview-video-thumb {
+      width: 96px; height: 96px;
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      background: var(--bg-elevated);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2rem;
+      flex-shrink: 0;
+    }
+
+    .preview-meta { flex: 1; min-width: 200px; }
+    .preview-name { font-family: var(--font-mono); font-size: 0.8rem; color: var(--text-primary); word-break: break-all; }
+    .preview-size { font-size: 0.75rem; color: var(--text-muted); margin-top: 0.25rem; font-family: var(--font-mono); }
+
+    /* ── Analyzing state ── */
+    .analyze-btn-wrap { margin-top: 1.5rem; display: flex; gap: 1rem; flex-wrap: wrap; }
+
+    .scan-progress {
+      display: none;
+      margin-top: 2rem;
+    }
+
+    .scan-progress-bar {
+      height: 3px;
+      background: rgba(0,245,255,0.1);
+      border-radius: 99px;
+      overflow: hidden;
+      margin-bottom: 0.75rem;
+    }
+
+    .scan-progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--blue), var(--cyan));
+      border-radius: 99px;
+      width: 0%;
+      transition: width 0.4s ease;
+      animation: scanning 2s ease-in-out infinite;
+    }
+
+    @keyframes scanning {
+      0%   { width: 0%; margin-left: 0%; }
+      50%  { width: 60%; margin-left: 20%; }
+      100% { width: 0%; margin-left: 100%; }
+    }
+
+    .scan-status {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      letter-spacing: 1.5px;
+      text-align: center;
+    }
+
+    /* ── Result panel ── */
+    .result-panel {
+      display: none;
+      margin-top: 2rem;
+    }
+
+    .result-inner { padding: 2rem; }
+
+    .verdict-display {
+      display: flex;
+      align-items: center;
+      gap: 1.5rem;
+      margin-bottom: 2rem;
+      flex-wrap: wrap;
+    }
+
+    .verdict-ring {
+      width: 90px; height: 90px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2rem;
+      flex-shrink: 0;
+      position: relative;
+    }
+
+    .verdict-ring::before {
+      content: '';
+      position: absolute;
+      inset: -3px;
+      border-radius: 50%;
+      border: 2px solid transparent;
+    }
+
+    .verdict-fake .verdict-ring { background: rgba(255,51,102,0.12); }
+    .verdict-fake .verdict-ring::before { border-color: var(--red); box-shadow: 0 0 20px rgba(255,51,102,0.3); }
+    .verdict-real .verdict-ring { background: rgba(0,255,136,0.12); }
+    .verdict-real .verdict-ring::before { border-color: var(--green); box-shadow: 0 0 20px rgba(0,255,136,0.3); }
+
+    .verdict-label {
+      font-family: var(--font-display);
+      font-size: 2.2rem;
+      font-weight: 800;
+    }
+
+    .verdict-fake .verdict-label { color: var(--red); }
+    .verdict-real .verdict-label { color: var(--green); }
+
+    .verdict-sub {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      letter-spacing: 2px;
+      margin-top: 0.25rem;
+    }
+
+    .prob-bars { display: flex; flex-direction: column; gap: 0.85rem; }
+
+    .prob-row { display: flex; align-items: center; gap: 1rem; }
+    .prob-name {
+      font-family: var(--font-mono);
+      font-size: 0.65rem;
+      letter-spacing: 1.5px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      width: 42px;
+      flex-shrink: 0;
+    }
+    .prob-bar-outer {
+      flex: 1;
+      height: 8px;
+      background: rgba(255,255,255,0.06);
+      border-radius: 99px;
+      overflow: hidden;
+    }
+    .prob-bar-inner {
+      height: 100%;
+      border-radius: 99px;
+      transition: width 1s cubic-bezier(0.4,0,0.2,1);
+      width: 0%;
+    }
+    .prob-bar-fake { background: linear-gradient(90deg, var(--red-dim), var(--red)); }
+    .prob-bar-real { background: linear-gradient(90deg, var(--green-dim), var(--green)); }
+
+    .prob-pct {
+      font-family: var(--font-display);
+      font-size: 0.9rem;
+      font-weight: 700;
+      width: 46px;
+      text-align: right;
+      flex-shrink: 0;
+    }
+
+    .result-meta-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1rem;
+      margin-top: 1.5rem;
+      padding-top: 1.5rem;
+      border-top: 1px solid rgba(255,255,255,0.05);
+    }
+
+    .meta-item-label {
+      font-family: var(--font-mono);
+      font-size: 0.6rem;
+      letter-spacing: 2px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      margin-bottom: 0.3rem;
+    }
+
+    .meta-item-value {
+      font-family: var(--font-display);
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    /* Frame chart */
+    .frame-chart {
+      margin-top: 1.5rem;
+      padding-top: 1.5rem;
+      border-top: 1px solid rgba(255,255,255,0.05);
+      display: none;
+    }
+
+    .frame-chart-label {
+      font-family: var(--font-mono);
+      font-size: 0.65rem;
+      letter-spacing: 2px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      margin-bottom: 0.75rem;
+    }
+
+    .frame-bars {
+      display: flex;
+      align-items: flex-end;
+      gap: 3px;
+      height: 60px;
+    }
+
+    .frame-bar {
+      flex: 1;
+      border-radius: 2px 2px 0 0;
+      min-height: 3px;
+      transition: height 0.6s ease;
+    }
+
+    @media (max-width: 768px) {
+      .options-grid { grid-template-columns: 1fr; }
+      .result-meta-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="neural-canvas"></canvas>
+
+  <nav class="nav">
+    <a href="/" class="nav-logo">
+      <div class="nav-logo-icon"></div>
+      <span class="nav-logo-text">DEEP<span>SHIELD</span></span>
+    </a>
+    <ul class="nav-links">
+      <li><a href="/">Home</a></li>
+      <li><a href="/detect" class="active">Detect</a></li>
+      <li><a href="/dashboard">Dashboard</a></li>
+      <li><a href="/about">About</a></li>
+      <li><a href="/detect" class="nav-cta">LAUNCH APP</a></li>
+    </ul>
+    <div class="nav-toggle"><span></span><span></span><span></span></div>
+  </nav>
+
+  <div class="page-wrapper">
+    <div class="detect-page">
+
+      <div class="page-header animate-in" style="margin-bottom: 2rem;">
+        <span class="section-label">// FORENSIC ANALYSIS</span>
+        <h1 style="font-family:var(--font-display);font-size:clamp(1.6rem,4vw,2.8rem);font-weight:800;
+                   background:linear-gradient(135deg,#fff,var(--cyan));-webkit-background-clip:text;
+                   -webkit-text-fill-color:transparent;background-clip:text;margin:0.3rem 0 0.4rem;">
+          Deepfake Detector
+        </h1>
+        <p style="color:var(--text-secondary);">Upload an image or video to analyze authenticity using ResNet18.</p>
+      </div>
+
+      <!-- Upload Zone -->
+      <div class="card animate-in" style="padding:0; overflow:hidden;">
+        <div class="upload-zone" id="upload-zone">
+          <span class="upload-icon">⬡</span>
+          <div class="upload-title">Drop file here or click to upload</div>
+          <div class="upload-sub">Images · Videos · Max 100 MB</div>
+          <button class="btn btn-secondary" onclick="document.getElementById('file-input').click()">
+            Choose File
+          </button>
+          <div class="upload-formats">
+            <span class="badge badge-cyan">JPG</span>
+            <span class="badge badge-cyan">PNG</span>
+            <span class="badge badge-cyan">WEBP</span>
+            <span class="badge badge-purple">MP4</span>
+            <span class="badge badge-purple">AVI</span>
+            <span class="badge badge-purple">MOV</span>
+            <span class="badge badge-purple">MKV</span>
+          </div>
+          <input type="file" id="file-input" accept="image/*,video/*" style="display:none"/>
+        </div>
+
+        <!-- Preview -->
+        <div class="preview-wrap" id="preview-wrap">
+          <div class="divider" style="margin:0;"></div>
+          <div class="preview-inner">
+            <div id="preview-thumb"></div>
+            <div class="preview-meta">
+              <div class="preview-name" id="preview-name">—</div>
+              <div class="preview-size" id="preview-size">—</div>
+            </div>
+            <button class="btn btn-ghost" style="font-size:0.7rem;padding:0.4rem 0.85rem;" onclick="resetUpload()">
+              ✕ Clear
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Options -->
+      <div class="options-grid animate-in animate-delay-1">
+        <div class="card option-card">
+          <span class="option-label">Aggregation</span>
+          <select class="option-select" id="opt-aggregation">
+            <option value="average">Average Probability</option>
+            <option value="majority">Majority Vote</option>
+          </select>
+        </div>
+        <div class="card option-card">
+          <span class="option-label">Frame Sample Rate</span>
+          <select class="option-select" id="opt-sample-rate">
+            <option value="5">Every 5th frame (dense)</option>
+            <option value="10" selected>Every 10th frame</option>
+            <option value="20">Every 20th frame (fast)</option>
+          </select>
+        </div>
+        <div class="card option-card">
+          <span class="option-label">Face Detection</span>
+          <div class="toggle-row">
+            <span style="font-family:var(--font-mono);font-size:0.75rem;color:var(--text-secondary);">
+              Crop faces first
+            </span>
+            <label class="toggle">
+              <input type="checkbox" id="opt-face-detect"/>
+              <span class="toggle-slider"></span>
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <!-- Analyze button -->
+      <div class="analyze-btn-wrap animate-in animate-delay-2">
+        <button class="btn btn-primary" id="analyze-btn" onclick="runAnalysis()" disabled>
+          ⬡ Analyze Media
+        </button>
+        <button class="btn btn-ghost" id="reset-btn" onclick="resetUpload()" style="display:none;">
+          Start New Scan
+        </button>
+      </div>
+
+      <!-- Progress -->
+      <div class="scan-progress" id="scan-progress">
+        <div class="scan-progress-bar"><div class="scan-progress-fill"></div></div>
+        <div class="scan-status" id="scan-status">INITIALIZING NEURAL PIPELINE...</div>
+      </div>
+
+      <!-- Result -->
+      <div class="card result-panel animate-in" id="result-panel">
+        <div class="result-inner">
+          <div class="verdict-display" id="verdict-display">
+            <!-- injected by JS -->
+          </div>
+
+          <div class="prob-bars">
+            <div class="prob-row">
+              <span class="prob-name">FAKE</span>
+              <div class="prob-bar-outer"><div class="prob-bar-inner prob-bar-fake" id="bar-fake"></div></div>
+              <span class="prob-pct" style="color:var(--red);" id="pct-fake">0%</span>
+            </div>
+            <div class="prob-row">
+              <span class="prob-name">REAL</span>
+              <div class="prob-bar-outer"><div class="prob-bar-inner prob-bar-real" id="bar-real"></div></div>
+              <span class="prob-pct" style="color:var(--green);" id="pct-real">0%</span>
+            </div>
+          </div>
+
+          <div class="result-meta-grid" id="result-meta">
+            <!-- injected -->
+          </div>
+
+          <div class="frame-chart" id="frame-chart">
+            <div class="frame-chart-label">Per-Frame Fake Probability</div>
+            <div class="frame-bars" id="frame-bars"></div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <script src="/static/js/main.js"></script>
+  <script>
+    let selectedFile = null;
+
+    // ── File selection ────────────────────────────
+    document.getElementById('file-input').addEventListener('change', e => {
+      if (e.target.files[0]) handleFile(e.target.files[0]);
+    });
+
+    const zone = document.getElementById('upload-zone');
+    zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('drag-over'); });
+    zone.addEventListener('dragleave', () => zone.classList.remove('drag-over'));
+    zone.addEventListener('drop', e => {
+      e.preventDefault();
+      zone.classList.remove('drag-over');
+      if (e.dataTransfer.files[0]) handleFile(e.dataTransfer.files[0]);
+    });
+
+    function handleFile(file) {
+      selectedFile = file;
+      const preview = document.getElementById('preview-wrap');
+      const thumbEl = document.getElementById('preview-thumb');
+      const isVideo = file.type.startsWith('video/');
+
+      document.getElementById('preview-name').textContent = file.name;
+      document.getElementById('preview-size').textContent =
+        `${(file.size / 1024 / 1024).toFixed(2)} MB  ·  ${isVideo ? 'Video' : 'Image'}`;
+
+      if (isVideo) {
+        thumbEl.innerHTML = '<div class="preview-video-thumb">🎬</div>';
+      } else {
+        const url = URL.createObjectURL(file);
+        thumbEl.innerHTML = `<img class="preview-thumb" src="${url}" alt="preview"/>`;
+      }
+
+      preview.style.display = 'block';
+      document.getElementById('analyze-btn').disabled = false;
+      document.getElementById('result-panel').style.display = 'none';
+    }
+
+    function resetUpload() {
+      selectedFile = null;
+      document.getElementById('file-input').value = '';
+      document.getElementById('preview-wrap').style.display = 'none';
+      document.getElementById('analyze-btn').disabled = true;
+      document.getElementById('analyze-btn').style.display = 'inline-flex';
+      document.getElementById('reset-btn').style.display = 'none';
+      document.getElementById('result-panel').style.display = 'none';
+      document.getElementById('scan-progress').style.display = 'none';
+    }
+
+    // ── Run analysis ──────────────────────────────
+    async function runAnalysis() {
+      if (!selectedFile) return;
+
+      const analyzeBtn   = document.getElementById('analyze-btn');
+      const scanProgress = document.getElementById('scan-progress');
+      const scanStatus   = document.getElementById('scan-status');
+      const resultPanel  = document.getElementById('result-panel');
+
+      analyzeBtn.disabled = true;
+      analyzeBtn.textContent = 'Analyzing...';
+      scanProgress.style.display = 'block';
+      resultPanel.style.display = 'none';
+
+      const statuses = [
+        'INITIALIZING NEURAL PIPELINE...',
+        'EXTRACTING FEATURES...',
+        'RUNNING INFERENCE...',
+        'AGGREGATING PREDICTIONS...',
+        'COMPUTING VERDICT...',
+      ];
+      let si = 0;
+      const statusTimer = setInterval(() => {
+        scanStatus.textContent = statuses[Math.min(si++, statuses.length - 1)];
+      }, 700);
+
+      const formData = new FormData();
+      formData.append('file', selectedFile);
+      formData.append('aggregation', document.getElementById('opt-aggregation').value);
+      formData.append('sample_rate', document.getElementById('opt-sample-rate').value);
+      formData.append('face_detect', document.getElementById('opt-face-detect').checked ? 'true' : 'false');
+
+      try {
+        const res  = await fetch('/api/scan', { method: 'POST', body: formData });
+        const data = await res.json();
+        clearInterval(statusTimer);
+        scanProgress.style.display = 'none';
+
+        if (data.error) {
+          DeepShield.toast('Error: ' + data.error, 'error');
+          analyzeBtn.disabled = false;
+          analyzeBtn.textContent = '⬡ Analyze Media';
+          return;
+        }
+
+        renderResult(data);
+        analyzeBtn.style.display = 'none';
+        document.getElementById('reset-btn').style.display = 'inline-flex';
+
+      } catch (err) {
+        clearInterval(statusTimer);
+        scanProgress.style.display = 'none';
+        DeepShield.toast('Network error. Is the server running?', 'error');
+        analyzeBtn.disabled = false;
+        analyzeBtn.textContent = '⬡ Analyze Media';
+      }
+    }
+
+    function renderResult(data) {
+      const isFake  = data.label === 'fake';
+      const panel   = document.getElementById('result-panel');
+      panel.style.display = 'block';
+
+      // Verdict header
+      document.getElementById('verdict-display').innerHTML = `
+        <div class="verdict-ring verdict-${isFake ? 'fake' : 'real'}">
+          <div class="verdict-ring">${isFake ? '🚨' : '✅'}</div>
+        </div>
+        <div>
+          <div class="verdict-label ${isFake ? 'verdict-fake' : 'verdict-real'}">
+            ${isFake ? 'FAKE' : 'AUTHENTIC'}
+          </div>
+          <div class="verdict-sub">${(data.confidence * 100).toFixed(1)}% CONFIDENCE</div>
+        </div>
+      `;
+
+      // Probability bars
+      setTimeout(() => {
+        document.getElementById('bar-fake').style.width = (data.fake_prob * 100) + '%';
+        document.getElementById('bar-real').style.width = (data.real_prob * 100) + '%';
+        document.getElementById('pct-fake').textContent = (data.fake_prob * 100).toFixed(1) + '%';
+        document.getElementById('pct-real').textContent = (data.real_prob * 100).toFixed(1) + '%';
+      }, 100);
+
+      // Meta
+      const metaItems = [
+        { label: 'File Type',  value: data.file_type === 'video' ? '🎬 Video' : '🖼 Image' },
+        { label: 'Elapsed',    value: data.elapsed_s + 's' },
+        { label: 'Frames',     value: data.frames_analyzed ? data.frames_analyzed : '1' },
+      ];
+
+      if (data.aggregation) {
+        metaItems.push({ label: 'Aggregation', value: data.aggregation });
+      }
+
+      document.getElementById('result-meta').innerHTML = metaItems.map(m => `
+        <div>
+          <div class="meta-item-label">${m.label}</div>
+          <div class="meta-item-value">${m.value}</div>
+        </div>
+      `).join('');
+
+      // Frame chart (video only)
+      const frameChart = document.getElementById('frame-chart');
+      if (data.frame_fake_probs && data.frame_fake_probs.length > 1) {
+        frameChart.style.display = 'block';
+        const bars = document.getElementById('frame-bars');
+        bars.innerHTML = data.frame_fake_probs.map(p => {
+          const h = Math.max(4, p * 60);
+          const color = p >= 0.5
+            ? `rgba(255,51,102,${0.4 + p * 0.6})`
+            : `rgba(0,255,136,${0.4 + (1-p) * 0.6})`;
+          return `<div class="frame-bar" style="height:${h}px;background:${color};" title="${(p*100).toFixed(1)}%"></div>`;
+        }).join('');
+      } else {
+        frameChart.style.display = 'none';
+      }
+
+      DeepShield.toast(
+        isFake ? 'Deepfake detected!' : 'Media appears authentic',
+        isFake ? 'error' : 'success'
+      );
+    }
+  </script>
+</body>
+</html>
